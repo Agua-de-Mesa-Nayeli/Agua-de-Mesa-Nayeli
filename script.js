@@ -285,7 +285,9 @@ function vistaVender() {
 function vistaNota(n) {
   const f = (a, b) => `<div class="st"><span style="font-weight:500">${a}</span><b>${b}</b></div>`;
   return K('', `<div style="text-align:center"><div class="logo" style="font-size:40px;line-height:1.5;padding-bottom:14px;color:#0b6fc2">Nayely</div><b>Nota de venta ${n.numero ? 'N\u00b0 ' + String(n.numero).padStart(6, '0') : ''}</b><div class="mut">${fe(n.fecha)}, ${ho(n.fecha)}</div>${D.conf.ruc ? `<div class="mut">RUC ${e(D.conf.ruc)}</div>` : ''}</div><hr style="width:100%;border:0;border-top:2px dashed #a9c4db;margin:0">${f('Cliente', e(n.cliente))}${n.detalle.map((x) => f(`${x.c} \u00d7 ${e(x.n)}`, s(x.c * x.p))).join('')}${f('Vac\u00edos recibidos', n.vacios)}${f('Pago', MET[n.metodo])}<hr style="width:100%;border:0;border-top:2px dashed #a9c4db;margin:0"><div class="st"><span style="font-size:18px">Total</span><b style="font-size:32px">${s(n.total)}</b></div>${n.paga ? f('Pag\u00f3 con', s(n.paga)) + `<div class="st"><span style="font-size:18px">Vuelto</span><b style="font-size:26px;color:#14602b">${s(n.vuelto)}</b></div>` : ''}${n.numero ? '' : ch('Guardada en este celular, se enviar\u00e1 al volver la se\u00f1al', 'a').replace('class="ch a"', 'class="ch a" style="white-space:normal;text-align:center"')}<div class="mut" style="text-align:center;font-size:13px">Documento interno. No reemplaza a la boleta o factura.</div>`)
-    + K('', `<div><label class="l" for="notacel">Celular del cliente</label><input class="in" id="notacel" type="tel" inputmode="numeric" placeholder="9 d\u00edgitos" value="${e(n.celular)}"><div class="ay">${ESCEL ? 'El texto va directo a este n\u00famero, aunque no lo tengas guardado.' : 'Se abrir\u00e1 su chat. Pega la imagen con Ctrl + V y env\u00edala.'}</div></div><button type="button" class="b w" data-a="imagen">Enviar imagen por WhatsApp</button>${ESCEL ? '<div class="ay" style="margin:0">Elige WhatsApp, toca al cliente y env\u00eda.</div>' + bt('Enviar texto directo al n\u00famero', 'textoWa', '', 's w') : ''}<div class="bs">${ESCEL ? '' : bt('Enviar como texto', 'textoWa', '', 's c')}${bt('Descargar imagen', 'bajarNota', '', 's c')}</div>`) + bt('Registrar otra venta', 'otra', '', 's w');
+    + K('', `<div><label class="l" for="notacel">Celular del cliente</label><input class="in" id="notacel" type="tel" inputmode="numeric" placeholder="9 d\u00edgitos" value="${e(n.celular)}">${ESCEL ? '' : '<div class="ay">Se abrir\u00e1 su chat. Pega la imagen con Ctrl + V y env\u00edala.</div>'}</div>${ESCEL
+      ? bt('Enviar al chat de este n\u00famero', 'textoWa', '', 'w') + '<div class="ay" style="margin:0">Se abre su chat aunque no lo tengas guardado, con la nota escrita: solo toca enviar. Para mandar tambi\u00e9n la imagen, mant\u00e9n presionado el cuadro de mensaje y elige <b>Pegar</b>.</div>' + bt('Enviar imagen a un contacto guardado', 'imagen', '', 's w')
+      : bt('Enviar imagen por WhatsApp', 'imagen', '', 'w')}<div class="bs">${ESCEL ? '' : bt('Enviar como texto', 'textoWa', '', 's c')}${bt('Descargar imagen', 'bajarNota', '', 's c')}</div>`) + bt('Registrar otra venta', 'otra', '', 's w');
 }
 const ESCEL = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 /* dibuja la nota de venta como imagen PNG */
@@ -397,7 +399,13 @@ const A = {
     window.open(cel ? 'https://wa.me/51' + cel : 'https://web.whatsapp.com/', '_blank', 'noopener');
     avisar(copiada ? 'Imagen copiada. En el chat presiona Ctrl + V y env\u00eda.' : 'La imagen se descarg\u00f3. Adj\u00fantala en el chat.');
   },
-  textoWa() { if (!celNota() && ESCEL) { $('#notacel').focus(); throw new Error('Escribe el celular del cliente.'); } window.open(waNota(V.nota), '_blank', 'noopener'); },
+  async textoWa() {
+    if (!celNota() && ESCEL) { $('#notacel').focus(); throw new Error('Escribe el celular del cliente.'); }
+    const u = waNota(V.nota);
+    if (!ESCEL) { window.open(u, '_blank', 'noopener'); return; }
+    try { const f = await V.nota.img; if (f) await navigator.clipboard.write([new ClipboardItem({ 'image/png': f })]); } catch (x) { /* si no se puede copiar, igual va el texto */ }
+    const w = window.open(u, '_blank'); if (w) w.opener = null; else location.href = u;
+  },
   async bajarNota() { bajar(await imagenNota(V.nota)); },
   anular(i) {
     const v = D.ventas.find((x) => x.id === i);
