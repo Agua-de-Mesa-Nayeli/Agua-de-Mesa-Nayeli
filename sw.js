@@ -1,7 +1,7 @@
 /* Permite abrir el sistema sin senal. No guarda datos de la base. */
-const V = 'nayely-2';
-const ARCH = ['./', 'index.html', 'sistema.html', 'style.css', 'presentacion.css', 'config.js', 'script.js', 'manifest.webmanifest', 'img/fondo-panel.webp', 'img/fondo-celular.webp', 'img/icono-192.png'];
-self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => c.addAll(ARCH)).then(() => self.skipWaiting())));
+const V = 'nayely-4';
+const ARCH = ['./', 'index.html', 'sistema.html', 'style.css', 'presentacion.css', 'config.js', 'script.js', 'manifest.webmanifest', 'img/fondo-panel.webp', 'img/fondo-celular.webp', 'logo-192.png', 'favicon.ico'];
+self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => Promise.all(ARCH.map((x) => /\.(html|js|css)$/.test(x) ? c.add(x) : c.add(x).catch(() => {})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('nayely-') && x !== V).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
   const mio = new URL(e.request.url).origin === location.origin, letra = /fonts\.(googleapis|gstatic)\.com$/.test(new URL(e.request.url).hostname);
