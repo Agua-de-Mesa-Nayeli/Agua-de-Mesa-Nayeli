@@ -1,6 +1,6 @@
 {
- "name": "Agua de mesa Nayely",
- "short_name": "Agua de mesa Nayely",
+ "name": "Agua Nayely",
+ "short_name": "Agua Nayely",
  "start_url": "sistema.html",
  "scope": "./",
  "display": "standalone",
