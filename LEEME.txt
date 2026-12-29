@@ -1,0 +1,38 @@
+AGUA NAYELY - SISTEMA DE VENTAS
+
+ARCHIVOS
+  index.html             Portada
+  sistema.html           Sistema (administrador y repartidores)
+  config.js              Aqui va el enlace de la base de datos
+  script.js              Funcionamiento
+  style.css              Estilos del sistema
+  presentacion.css       Estilos de la portada
+  sw.js                  Permite abrir el sistema sin senal
+  manifest.webmanifest   Permite instalarlo en el celular
+  img                    Imagenes
+  base_de_datos          Codigo.gs, que va en la hoja de Google
+
+1. BASE DE DATOS
+  a) Crea una hoja de Google nueva: BD Agua Nayely.
+  b) Extensiones > Apps Script. Borra todo y pega base_de_datos/Codigo.gs. Guarda.
+  c) Vuelve a la hoja y recargala. Menu "Agua Nayely" > "1. Instalar sistema".
+     Acepta los permisos. Si no se instalo, elige el menu otra vez.
+  d) Anota el usuario admin y la contrasena temporal.
+  e) Apps Script > Implementar > Nueva implementacion > Aplicacion web.
+     Ejecutar como: Yo.  Acceso: Cualquier usuario.  Copia el enlace /exec.
+
+2. CONECTAR
+  Abre config.js y pega el enlace entre las comillas de API_URL.
+  Prueba en tu PC abriendo index.html.
+
+3. PUBLICAR
+  Sube a un repositorio de GitHub el contenido de esta carpeta, menos
+  base_de_datos, y activa GitHub Pages. Ese enlace es para ti y tus repartidores.
+  Para vender sin senal hay que abrirlo desde ese enlace, no desde un archivo.
+
+SI CAMBIAS Codigo.gs
+  Pegalo en Apps Script y usa Implementar > Administrar implementaciones >
+  Editar > Nueva version. El enlace no cambia.
+
+SI CAMBIAS script.js
+  Reemplaza solo ese archivo. Tu enlace no se pierde porque esta en config.js.
