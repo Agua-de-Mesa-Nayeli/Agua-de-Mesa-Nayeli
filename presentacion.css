@@ -2,7 +2,8 @@
 .portada{min-height:100vh;display:flex;flex-direction:column}
 .portada main{flex:1;align-items:center;justify-content:center;text-align:center;gap:30px}
 .portada .logo.g{font-size:150px;line-height:1.45}
+.portada .marca .am{font-size:70px;-webkit-text-stroke-width:12px;margin-bottom:-18px;transform:rotate(-4deg) translateX(-44px)}
 .portada h1{background:#1f2a7c;border-radius:12px;padding:12px 24px;font-size:24px}
 .portada .entrar{display:grid;place-items:center;min-height:64px;padding:0 44px;border-radius:14px;background:#1c7d3a;color:#fff;font-size:21px;font-weight:700;text-decoration:none}
 .portada .entrar:hover{background:#14602b}
-@media(max-width:700px){.portada .logo.g{font-size:88px}.portada h1{font-size:19px}}
+@media(max-width:700px){.portada .logo.g{font-size:88px}.portada .marca .am{font-size:43px;-webkit-text-stroke-width:8px;margin-bottom:-10px;transform:rotate(-4deg) translateX(-24px)}.portada h1{font-size:19px}}

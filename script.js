@@ -45,7 +45,8 @@ async function guardar(accion, d, id, msg) {
   try { r = await api(accion, d, id); }
   catch (x) { if (!x.red || !(D && D.bd >= 3) || !['cobro', 'gasto'].includes(accion)) throw x; sinRed(accion, d, id); pintar(); avisar('Guardado en este equipo. Se enviar\u00e1 al volver la se\u00f1al.'); return {}; }
   if (r.datos) { D = r.datos; ponerCopia(); } pintar(); if (msg) avisar(msg); return r.r; }
-let tAv; function avisar(t, mal) { const a = $('#aviso'); a.textContent = t; a.className = mal ? 'mal' : ''; a.hidden = false; clearTimeout(tAv); tAv = setTimeout(() => a.hidden = true, 4500); }
+let tAv; const AVISO = $('#aviso'); dlg.addEventListener('close', () => document.body.append(AVISO));
+function avisar(t, mal) { const a = AVISO; (dlg.open ? dlg : document.body).append(a); a.textContent = t; a.className = mal ? 'mal' : ''; a.hidden = false; clearTimeout(tAv); tAv = setTimeout(() => a.hidden = true, 4500); }
 /* copia en el celular, para seguir vendiendo sin se\u00f1al */
 const caja = { leer(k, v) { try { return JSON.parse(localStorage.getItem(k)) ?? v; } catch (x) { return v; } }, poner(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true; } catch (x) { return false; } } };
 let COLA = caja.leer('nayely_cola', []);
@@ -109,7 +110,7 @@ setInterval(() => { if (navigator.onLine) enviarCola(); }, 60000);
 function salir() { caja.poner('nayely_datos', null); TOKEN = ''; guarda.set(''); D = null; VISTA = ''; V = null; REP = null; if (dlg.open) dlg.close(); pantallaIngreso(); }
 
 /* ---------- ingreso ---------- */
-function marcoIngreso(form) { raiz.innerHTML = `<div class="franja">AGUA OZONIZADA</div><div class="login"><div class="logo g">Nayely</div>${form}</div>`; }
+function marcoIngreso(form) { raiz.innerHTML = `<div class="franja">AGUA OZONIZADA</div><div class="login"><div class="marca"><div class="am">Agua de Mesa</div><div class="logo g">Nayely</div></div>${form}</div>`; }
 const clave = (id, l, auto) => `<div><label class="l" for="${id}">${l}</label><div style="display:flex;gap:8px"><input class="in" id="${id}" name="${id}" type="password" autocomplete="${auto}" required><button type="button" class="b s c" data-a="ver" data-i="${id}">Ver</button></div></div>`;
 function pantallaIngreso(msg) {
   marcoIngreso(`<form id="fi"><div><h1>Ingresar</h1><p class="mut">Administrador y repartidores</p></div><div><label class="l" for="us">Usuario</label><input class="in" id="us" autocomplete="username" autocapitalize="none" required></div>${clave('cl', 'Contrase\u00f1a', 'current-password')}<div class="er" role="alert" ${msg ? '' : 'hidden'}>${e(msg)}</div><button class="b w">Ingresar</button><p class="ay">Si olvidaste tu contrase\u00f1a, p\u00eddele una nueva al administrador.</p>${botonInstalar()}</form>`);
@@ -121,7 +122,7 @@ function pantallaIngreso(msg) {
 }
 /* instalar como aplicativo */
 let INSTALAR = null;
-const yaInstalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const yaInstalada = () => !!window.NayelyApp || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const botonInstalar = () => location.protocol === 'https:' && !yaInstalada() && (INSTALAR || ESCEL) ? bt('Instalar como aplicativo', 'instalar', '', 's w') : '';
 window.addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); INSTALAR = ev; const f = $('#fi'); if (f && !$('[data-a=instalar]', f)) f.insertAdjacentHTML('beforeend', botonInstalar()); });
 window.addEventListener('appinstalled', () => { INSTALAR = null; document.querySelectorAll('[data-a=instalar]').forEach((b) => b.remove()); });
@@ -165,7 +166,7 @@ const us = (id) => (D.usuarios || []).find((x) => x.id === id), cl = (id) => D.c
 const activos = (l) => l.filter((x) => x.activo === 'SI');
 const reps = () => activos(D.usuarios).filter((x) => x.rol === 'REPARTIDOR');
 const tabla = (cab, filas, vacio) => filas.length ? `<div class="tw"><table><thead><tr>${cab.map((c) => `<th scope="col" class="${c[1] || ''}">${c[0]}</th>`).join('')}</tr></thead><tbody>${filas.map((f) => '<tr>' + f.map((x, i) => i ? `<td class="${cab[i][1] || ''}">${x}</td>` : `<th scope="row">${x}</th>`).join('') + '</tr>').join('')}</tbody></table></div>` : `<div class="vacio">${vacio}</div>`;
-const kv = (a, b) => `<div class="kv"><span>${a}</span><b>${b}</b></div>`;
+const kv = (a, b, lar) => `<div class="kv${lar ? ' lar' : ''}"><span>${a}</span><b>${b}</b></div>`;
 const bt = (t, a, i, c) => `<button type="button" class="b ${c || ''}" data-a="${a}" data-i="${e(i ?? '')}">${t}</button>`;
 const ch = (t, c) => `<span class="ch ${c || ''}">${t}</span>`;
 const K = (t, h, c) => `<section class="k ${c || ''}">${t ? `<h2>${t}</h2>` : ''}${h}</section>`;
@@ -208,7 +209,7 @@ const ADMV = {
     return tit(new Date(D.hoy + 432e5).toLocaleDateString('es-PE', { ...TZ, weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase()), bt('Registrar gasto', 'gasto', '', 's') + bt('Nueva venta', 'ir', 'vender'))
       + (falta ? K('Empieza desde cero: te faltan ' + falta + ' pasos', '<div>' + pasos.map((p, i) => `<div class="paso"><span>${i + 1}. ${p[0]}</span>${p[1] ? ch('Listo', 'g') : bt('Empezar', 'ir', p[2], 's c')}</div>`).join('') + '</div>', 'todo') : '')
       + `<div class="fila">${K('', `<div class="big">${nu(n)} ${n === 1 ? 'bid\u00f3n' : 'bidones'}</div><p class="mut" style="font-size:17px">vendidos hoy.${meta ? (n >= meta ? ' Llegaste a la meta de ' + nu(meta) + '.' : ' Faltan ' + nu(meta - n) + ' para la meta de ' + nu(meta) + '.') : ''}</p><div class="kv"><span>Venta del d\u00eda</span><b style="font-size:24px">${s(t(hoy))}</b></div><div class="barra" style="height:18px">${[['EFECTIVO', '#1c8a3f'], ['YAPE', '#1f2a7c'], ['FIADO', '#f2a22c']].map((x) => `<div style="flex:${m(x[0])} 1 0;background:${x[1]}"></div>`).join('')}</div><div class="bs"><span><i class="cu" style="background:#1c8a3f"></i>Efectivo <b>${s(m('EFECTIVO'))}</b></span><span><i class="cu" style="background:#1f2a7c"></i>Yape <b>${s(m('YAPE'))}</b></span><span><i class="cu" style="background:#f2a22c"></i>Fiado <b>${s(m('FIADO'))}</b></span></div>`, 'x2')}${K('Bidones vendidos, \u00faltimos 7 d\u00edas', `<div class="dias">${dias.map((d, i) => `<div>${d.n}<i style="height:${Math.round(d.n / mx * 140) + 3}px;${i === 6 ? 'background:#0b6fc2' : ''}"></i>${i === 6 ? 'Hoy' : new Date(d.a + 432e5).toLocaleDateString('es-PE', { ...TZ, weekday: 'short' }).replace('.', '')}</div>`).join('')}</div>`, 'x1')}</div>`
-      + `<div class="fila">${K('Ventas de hoy', tabla([['N\u00b0'], ['Hora'], ['Cliente'], ['Vendi\u00f3'], ['Bidones', 'n'], ['Pago'], ['Total', 'n'], ['']], D.ventas.filter((v) => v.fecha >= D.hoy).map((v) => [v.numero, ho(v.fecha), e(v.cliente), e((us(v.usuario) || {}).nombre), v.recargas + v.envases, v.estado === 'OK' ? ch(MET[v.metodo], MCH[v.metodo]) : anul(v), s(v.total), v.estado === 'OK' ? bt('Anular', 'anular', v.id, 'r c') : '']), 'Todav\u00eda no hay ventas hoy.'), 'x2')}${K('Por atender', av.length ? '<div>' + av.map((a) => `<div class="paso"><b>${a[0]}</b>${bt('Ver', 'ir', a[1], 's c')}</div>`).join('') + '</div>' : '<div class="vacio">No tienes pendientes.</div>', 'x1')}</div>`;
+      + `<div class="fila">${K('Ventas de hoy', tabla([['N\u00b0'], ['Hora'], ['Cliente'], ['Vendi\u00f3'], ['Bidones', 'n'], ['Pago'], ['Total', 'n'], ['']], D.ventas.filter((v) => v.fecha >= D.hoy).map((v) => [v.numero, ho(v.fecha), e(v.cliente), e((us(v.usuario) || {}).nombre), v.recargas + v.envases, v.estado === 'OK' ? ch(MET[v.metodo], MCH[v.metodo]) : anul(v), s(v.total), `<div class="bs" style="flex-wrap:nowrap">${btOjo(v)}${v.estado === 'OK' ? bt('Anular', 'anular', v.id, 'r c') : ''}</div>`]), 'Todav\u00eda no hay ventas hoy.'), 'x2')}${K('Por atender', av.length ? '<div>' + av.map((a) => `<div class="paso"><b>${a[0]}</b>${bt('Ver', 'ir', a[1], 's c')}</div>`).join('') + '</div>' : '<div class="vacio">No tienes pendientes.</div>', 'x1')}</div>`;
   },
   vender() { return tit('Nueva venta') + `<div class="col">${vistaVender()}</div>`; },
   pedidos() {
@@ -245,7 +246,7 @@ const ADMV = {
   },
   ajustes() {
     const c = D.conf;
-    return tit('Ajustes') + `<div class="fila">${K('Datos del negocio', `<div>${kv('Nombre', e(c.negocio))}${kv('RUC', e(c.ruc) || '-')}${kv('Direcci\u00f3n', e(c.direccion) || '-')}${kv('Tel\u00e9fono', e(c.telefono) || '-')}${kv('Meta diaria', nu(c.metaDiaria) + ' bidones')}${kv('L\u00edmite de fiado por cliente', Number(c.fiadoMax) ? s(c.fiadoMax) : 'Repartidores no pueden fiar')}${kv('Repartidores agregan clientes', c.repClientes === 'SI' ? 'S\u00ed' : 'No')}</div><div>${bt('Editar', 'conf')}</div>`)}${K('Tu QR de Yape', (c.qr ? `<img src="${e(c.qr)}" alt="QR de Yape" style="width:220px;max-width:100%;align-self:center;border-radius:10px">` : '<div class="vacio">Sube la foto de tu QR para que tus repartidores lo muestren al cobrar.</div>') + '<label class="l" for="qr">Elegir imagen del QR</label><input id="qr" type="file" accept="image/*">')}${K('Tu contrase\u00f1a', `<p class="mut">Usuario: <b>${e(D.yo.usuario)}</b></p><div>${bt('Cambiar contrase\u00f1a', 'miClave', '', 's')}</div>${botonInstalar()}`)}</div>`;
+    return tit('Ajustes') + `<div class="fila">${K('Datos del negocio', `<div>${kv('Nombre', e(c.negocio), 1)}${kv('RUC', e(c.ruc) || '-', 1)}${kv('Registro sanitario', e(c.registro) || '-', 1)}${kv('Direcci\u00f3n', e(c.direccion) || '-', 1)}${kv('Tel\u00e9fono', e(c.telefono) || '-', 1)}${kv('Meta diaria', nu(c.metaDiaria) + ' bidones')}${kv('L\u00edmite de fiado por cliente', Number(c.fiadoMax) ? s(c.fiadoMax) : 'Repartidores no pueden fiar', 1)}${kv('Repartidores agregan clientes', c.repClientes === 'SI' ? 'S\u00ed' : 'No')}</div><div>${bt('Editar', 'conf')}</div>`)}${K('Tu QR de Yape', (c.qr ? `<img src="${e(c.qr)}" alt="QR de Yape" style="width:220px;max-width:100%;align-self:center;border-radius:10px">` : '<div class="vacio">Sube la foto de tu QR para que tus repartidores lo muestren al cobrar.</div>') + '<label class="l" for="qr">Elegir imagen del QR</label><input id="qr" type="file" accept="image/*">')}${K('Tu contrase\u00f1a', `<p class="mut">Usuario: <b>${e(D.yo.usuario)}</b></p><div>${bt('Cambiar contrase\u00f1a', 'miClave', '', 's')}</div>${botonInstalar()}`)}</div>`;
   }
 };
 const TCAJA = { VENTA: ['Venta', 'g'], COBRO: ['Pago de deuda', 'g'], GASTO: ['Gasto', 'a'], INGRESO: ['Ingreso', 'g'], RETIRO: ['Retiro', 'a'] };
@@ -282,30 +283,44 @@ function vistaVender() {
     + `<div class="seg" role="group" aria-label="Forma de pago">${Object.keys(MET).map((m) => `<button type="button" data-a="metodo" data-i="${m}" aria-pressed="${V.met === m}">${MET[m]}</button>`).join('')}</div>`
     + K('', `${V.met === 'YAPE' ? (D.conf.qr ? `<img src="${e(D.conf.qr)}" alt="QR de Yape" style="width:220px;max-width:100%;align-self:center">` : '<div class="vacio">Falta subir tu QR de Yape en Ajustes.</div>') + '<p class="mut" style="text-align:center">Confirma la venta cuando veas que el pago lleg\u00f3.</p>' : ''}<div class="st"><span style="font-size:18px">Total</span><b style="font-size:32px">${s(t)}</b></div>${V.met === 'EFECTIVO' && t ? cajaVuelto(t) : ''}<button type="button" class="b w" data-a="confirmar" ${t && !V.env && !faltaPago(t) ? '' : 'disabled'}>${V.env ? 'Guardando\u2026' : 'Confirmar venta'}</button>`);
 }
-function vistaNota(n) {
-  const f = (a, b) => `<div class="st"><span style="font-weight:500">${a}</span><b>${b}</b></div>`;
-  return K('', `<div style="text-align:center"><div class="logo" style="font-size:40px;line-height:1.5;padding-bottom:14px;color:#0b6fc2">Nayely</div><b>Nota de venta ${n.numero ? 'N\u00b0 ' + String(n.numero).padStart(6, '0') : ''}</b><div class="mut">${fe(n.fecha)}, ${ho(n.fecha)}</div>${D.conf.ruc ? `<div class="mut">RUC ${e(D.conf.ruc)}</div>` : ''}</div><hr style="width:100%;border:0;border-top:2px dashed #a9c4db;margin:0">${f('Cliente', e(n.cliente))}${n.detalle.map((x) => f(`${x.c} \u00d7 ${e(x.n)}`, s(x.c * x.p))).join('')}${f('Vac\u00edos recibidos', n.vacios)}${f('Pago', MET[n.metodo])}<hr style="width:100%;border:0;border-top:2px dashed #a9c4db;margin:0"><div class="st"><span style="font-size:18px">Total</span><b style="font-size:32px">${s(n.total)}</b></div>${n.paga ? f('Pag\u00f3 con', s(n.paga)) + `<div class="st"><span style="font-size:18px">Vuelto</span><b style="font-size:26px;color:#14602b">${s(n.vuelto)}</b></div>` : ''}${n.numero ? '' : ch('Guardada en este celular, se enviar\u00e1 al volver la se\u00f1al', 'a').replace('class="ch a"', 'class="ch a" style="white-space:normal;text-align:center"')}<div class="mut" style="text-align:center;font-size:13px">Documento interno. No reemplaza a la boleta o factura.</div>`)
-    + K('', `<div><label class="l" for="notacel">Celular del cliente</label><input class="in" id="notacel" type="tel" inputmode="numeric" placeholder="9 d\u00edgitos" value="${e(n.celular)}">${ESCEL ? '' : '<div class="ay">Se abrir\u00e1 su chat. Pega la imagen con Ctrl + V y env\u00edala.</div>'}</div>${ESCEL
-      ? bt('Enviar al chat de este n\u00famero', 'textoWa', '', 'w') + '<div class="ay" style="margin:0">Se abre su chat aunque no lo tengas guardado, con la nota escrita: solo toca enviar. Para mandar tambi\u00e9n la imagen, mant\u00e9n presionado el cuadro de mensaje y elige <b>Pegar</b>.</div>' + bt('Enviar imagen a un contacto guardado', 'imagen', '', 's w')
-      : bt('Enviar imagen por WhatsApp', 'imagen', '', 'w')}<div class="bs">${ESCEL ? '' : bt('Enviar como texto', 'textoWa', '', 's c')}${bt('Descargar imagen', 'bajarNota', '', 's c')}</div>`) + bt('Registrar otra venta', 'otra', '', 's w');
+let NOTA = null;
+const OJO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px;margin-right:6px"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const btOjo = (v) => `<button type="button" class="b s c" data-a="verNota" data-i="${e(v.id)}" title="Ver nota y volver a enviar" aria-label="Ver nota de venta N\u00b0 ${v.numero}" style="padding:0 11px">${OJO.replace(';margin-right:6px', '')}</button>`;
+const btNota = (v) => `<button type="button" class="b s c" data-a="verNota" data-i="${e(v.id)}" aria-label="Ver nota de venta N\u00b0 ${v.numero}" style="white-space:nowrap">${OJO}Ver nota</button>`;
+let VIEJAS = {};
+function notaDe(v) {
+  const c = v.clienteId && cl(v.clienteId); let d = []; try { d = JSON.parse(v.detalle); } catch (x) { /* sin detalle */ }
+  return { numero: v.numero, fecha: v.fecha, cliente: v.cliente, celular: c ? c.celular : '', detalle: d, vacios: v.vacios, metodo: v.metodo, total: v.total, anulada: v.estado !== 'OK' };
 }
+function vistaNota(n, enVentana) {
+  NOTA = n;
+  const f = (a, b) => `<div class="st"><span style="font-weight:500">${a}</span><b>${b}</b></div>`;
+  return K('', `<div style="text-align:center"><div class="logo" style="font-size:40px;line-height:1.5;padding-bottom:14px;color:#0b6fc2">Nayely</div><b>Nota de venta ${n.numero ? 'N\u00b0 ' + String(n.numero).padStart(6, '0') : ''}</b>${n.anulada ? '<div>' + ch('ANULADA', 'r') + '</div>' : ''}<div class="mut">${fe(n.fecha)}, ${ho(n.fecha)}</div>${pieNota().map((x) => `<div class="mut" style="font-size:13px">${e(x)}</div>`).join('')}</div><hr style="width:100%;border:0;border-top:2px dashed #a9c4db;margin:0">${f('Cliente', e(n.cliente))}${n.detalle.map((x) => f(`${x.c} \u00d7 ${e(x.n)}`, s(x.c * x.p))).join('')}${f('Vac\u00edos recibidos', n.vacios)}${f('Pago', MET[n.metodo])}<hr style="width:100%;border:0;border-top:2px dashed #a9c4db;margin:0"><div class="st"><span style="font-size:18px">Total</span><b style="font-size:32px">${s(n.total)}</b></div>${n.paga ? f('Pag\u00f3 con', s(n.paga)) + `<div class="st"><span style="font-size:18px">Vuelto</span><b style="font-size:26px;color:#14602b">${s(n.vuelto)}</b></div>` : ''}${n.numero ? '' : ch('Guardada en este celular, se enviar\u00e1 al volver la se\u00f1al', 'a').replace('class="ch a"', 'class="ch a" style="white-space:normal;text-align:center"')}<div class="mut" style="text-align:center;font-size:13px">Documento interno. No reemplaza a la boleta o factura.</div>`)
+    + K('', `<div><label class="l" for="notacel">Celular del cliente</label><input class="in" id="notacel" type="tel" inputmode="numeric" placeholder="9 d\u00edgitos" value="${e(n.celular)}">${ESCEL ? '' : '<div class="ay">Se abrir\u00e1 su chat. Pega la imagen con Ctrl + V y env\u00edala.</div>'}</div>${APP ? bt('Enviar imagen al chat de este n\u00famero', 'imagen', '', 'w') + bt('Enviar solo el texto', 'textoWa', '', 's w') + bt('Enviar imagen a otro contacto', 'imagenOtro', '', 's w') : ESCEL
+      ? bt('Enviar al chat de este n\u00famero', 'textoWa', '', 'w') + '<div class="ay" style="margin:0">Se abre su chat aunque no lo tengas guardado, con la nota escrita: solo toca enviar. Para mandar tambi\u00e9n la imagen, mant\u00e9n presionado el cuadro de mensaje y elige <b>Pegar</b>.</div>' + bt('Enviar imagen a un contacto guardado', 'imagen', '', 's w')
+      : bt('Enviar imagen por WhatsApp', 'imagen', '', 'w')}<div class="bs">${ESCEL ? '' : bt('Enviar como texto', 'textoWa', '', 's c')}${bt('Descargar imagen', 'bajarNota', '', 's c')}</div>`) + (enVentana ? bt('Cerrar', 'cerrar', '', 's w') : bt('Registrar otra venta', 'otra', '', 's w'));
+}
+const APP = window.NayelyApp || null; // solo existe dentro del APK
 const ESCEL = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 /* dibuja la nota de venta como imagen PNG */
 async function imagenNota(n) {
   try { await Promise.all([document.fonts.load('400 120px Pacifico', 'Nayely'), document.fonts.load('800 40px Figtree', 'S/'), document.fonts.load('500 40px Figtree', 'S/')]); } catch (x) { /* usa la letra del equipo */ }
-  const c = V && V.cli && cl(V.cli), cf = D.conf, L = [['Cliente', n.cliente], ...n.detalle.map((x) => [`${x.c} \u00d7 ${x.n}`, s(x.c * x.p)]), ['Vac\u00edos recibidos', String(n.vacios)], ['Pago', MET[n.metodo]]], P = [];
+  const c = n.cli && cl(n.cli), cf = D.conf, L = [['Cliente', n.cliente], ...n.detalle.map((x) => [`${x.c} \u00d7 ${x.n}`, s(x.c * x.p)]), ['Vac\u00edos recibidos', String(n.vacios)], ['Pago', MET[n.metodo]]], P = [];
   if (n.paga) P.push(['Pag\u00f3 con', s(n.paga)], ['Vuelto', s(n.vuelto)]);
   if (c && c.bidones) P.push(['Bidones prestados que tiene', nu(c.bidones)]);
   if (c && c.deuda) P.push(['Saldo pendiente', s(c.deuda)]);
-  const W = 1080, H = 1010 + (L.length + P.length) * 66, k = document.createElement('canvas'); k.width = W; k.height = H;
+  const med = document.createElement('canvas').getContext('2d'), pie = [];
+  med.font = '600 30px Figtree, Arial, sans-serif';
+  [cf.telefono && 'Pedidos: ' + cf.telefono, cf.registro && 'Registro sanitario: ' + cf.registro, cf.direccion].filter(Boolean).forEach((t) => { let a = ''; t.split(' ').forEach((p) => { if (a && med.measureText(a + ' ' + p).width > 940) { pie.push(a); a = p; } else a = a ? a + ' ' + p : p; }); pie.push(a); });
+  const PIE = 130 + pie.length * 42, W = 1080, H = 840 + PIE + (L.length + P.length) * 66, k = document.createElement('canvas'); k.width = W; k.height = H;
   const x = k.getContext('2d'), M = 110, letra = (p, t, f) => { x.font = `${p} ${t}px ${f || 'Figtree, Arial, sans-serif'}`; };
   let g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2450ad'); g.addColorStop(.35, '#7fc0ee'); g.addColorStop(1, '#cde6f9'); x.fillStyle = g; x.fillRect(0, 0, W, H);
-  const cerro = (col, pts) => { x.fillStyle = col; x.beginPath(); x.moveTo(0, H); pts.forEach((q) => x.lineTo(q[0], H - q[1])); x.lineTo(W, H); x.fill(); };
+  const cerro = (col, pts) => { x.fillStyle = col; x.beginPath(); x.moveTo(0, H); pts.forEach((q) => x.lineTo(q[0], H - q[1] - Math.max(0, PIE - 130))); x.lineTo(W, H); x.fill(); };
   cerro('#5f94cf', [[0, 330], [130, 470], [250, 350], [420, 540], [600, 370], [760, 510], [900, 380], [1080, 500]]); cerro('#c4def5', [[0, 150], [170, 260], [330, 150], [540, 290], [730, 160], [900, 250], [1080, 150]]);
   x.fillStyle = '#1c7d3a'; x.fillRect(0, 0, W, 70); x.fillStyle = '#fff'; x.textAlign = 'center'; letra(700, 30); x.fillText('AGUA OZONIZADA', W / 2, 46);
   x.lineJoin = 'round'; letra(400, 150, 'Pacifico, cursive'); x.lineWidth = 30; x.strokeStyle = '#1c8a3f'; x.strokeText('Nayely', W / 2 + 8, 268); x.strokeStyle = '#fff'; x.strokeText('Nayely', W / 2, 260); x.fillStyle = '#0b6fc2'; x.fillText('Nayely', W / 2, 260);
-  const top = 370, alto = H - top - 170; x.fillStyle = '#fff'; x.beginPath(); x.moveTo(90, top); x.arcTo(1030, top, 1030, top + alto, 36); x.arcTo(1030, top + alto, 50, top + alto, 36); x.arcTo(50, top + alto, 50, top, 36); x.arcTo(50, top, 1030, top, 36); x.fill();
-  let y = top + 76; x.fillStyle = '#14213d'; letra(800, 44); x.fillText('Nota de venta' + (n.numero ? ' N\u00b0 ' + String(n.numero).padStart(6, '0') : ''), W / 2, y);
+  const top = 370, alto = H - top - PIE; x.fillStyle = '#fff'; x.beginPath(); x.moveTo(90, top); x.arcTo(1030, top, 1030, top + alto, 36); x.arcTo(1030, top + alto, 50, top + alto, 36); x.arcTo(50, top + alto, 50, top, 36); x.arcTo(50, top, 1030, top, 36); x.fill();
+  let y = top + 76; x.fillStyle = '#14213d'; letra(800, 44); if (n.anulada) x.fillStyle = '#b3261e'; x.fillText((n.anulada ? 'ANULADA - ' : '') + 'Nota de venta' + (n.numero ? ' N\u00b0 ' + String(n.numero).padStart(6, '0') : ''), W / 2, y);
   y += 48; x.fillStyle = '#43536e'; letra(500, 32); x.fillText(`${fe(n.fecha)}, ${ho(n.fecha)}` + (cf.ruc ? ' - RUC ' + cf.ruc : ''), W / 2, y);
   const raya = () => { x.strokeStyle = '#a9c4db'; x.lineWidth = 3; x.setLineDash([12, 9]); x.beginPath(); x.moveTo(M, y); x.lineTo(W - M, y); x.stroke(); x.setLineDash([]); };
   const corta = (t, m) => { while (x.measureText(t).width > m && t.length > 4) t = t.replace(/\u2026$/, '').slice(0, -1) + '\u2026'; return t; };
@@ -314,18 +329,23 @@ async function imagenNota(n) {
   y += 96; x.textAlign = 'left'; letra(700, 46); x.fillText('Total', M, y); x.textAlign = 'right'; letra(800, 84); x.fillStyle = '#1f2a7c'; x.fillText(s(n.total), W - M, y); y += 14;
   P.forEach((q) => fila(q[0], q[1], q[0] === 'Vuelto' ? '#14602b' : q[0] === 'Saldo pendiente' ? '#93241a' : ''));
   y = top + alto - 34; x.textAlign = 'center'; x.fillStyle = '#43536e'; letra(500, 26); x.fillText('Documento interno. No reemplaza a la boleta o factura.', W / 2, y);
-  x.fillStyle = '#1f2a7c'; letra(800, 42); x.fillText('\u00a1Gracias por su compra!', W / 2, H - 96); if (cf.telefono) { letra(600, 32); x.fillText(corta('Pedidos: ' + cf.telefono, 960), W / 2, H - 46); }
+  x.fillStyle = '#1f2a7c'; letra(800, 42); x.fillText('\u00a1Gracias por su compra!', W / 2, H - PIE + 74); letra(600, 30); pie.forEach((t, i) => x.fillText(t, W / 2, H - PIE + 124 + i * 42));
   const b = await new Promise((ok) => k.toBlob(ok, 'image/png')); if (!b) throw new Error('No se pudo crear la imagen.');
   return new File([b], 'nota_de_venta' + (n.numero ? '_' + String(n.numero).padStart(6, '0') : '') + '.png', { type: 'image/png' });
 }
-function bajar(f) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+const enBase64 = (f) => new Promise((ok, mal) => { const l = new FileReader(); l.onload = () => ok(l.result.split(',')[1]); l.onerror = () => mal(new Error('No se pudo leer el archivo.')); l.readAsDataURL(f); });
+async function bajar(f) {
+  if (APP) { APP.guardarArchivo(await enBase64(f), f.name, f.type || 'application/octet-stream'); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 function celNota() {
   const t = $('#notacel').value.replace(/\D/g, '').replace(/^51(?=\d{9}$)/, '');
   if (t && t.length !== 9) throw new Error('El celular debe tener 9 d\u00edgitos.');
-  V.nota.celular = t; return t;
+  NOTA.celular = t; return t;
 }
+const pieNota = () => { const c = D.conf; return [c.ruc && 'RUC ' + c.ruc, c.registro && 'Registro sanitario: ' + c.registro, c.direccion].filter(Boolean); };
 const wa = (cel, t) => 'https://wa.me/' + (cel ? '51' + cel : '') + '?text=' + encodeURIComponent(t);
-const waNota = (n) => wa(n.celular, `*${D.conf.negocio}*\nNota de venta ${n.numero ? 'N\u00b0 ' + String(n.numero).padStart(6, '0') : ''}\nCliente: ${n.cliente}\n${n.detalle.map((x) => `${x.c} x ${x.n}: ${s(x.c * x.p)}`).join('\n')}\nTotal: ${s(n.total)} (${MET[n.metodo]})${n.paga ? `\nPag\u00f3 con: ${s(n.paga)}\nVuelto: ${s(n.vuelto)}` : ''}\n\u00a1Gracias por su compra!`);
+const textoNota = (n) => `*${D.conf.negocio}*\n${pieNota().map((x) => x + '\n').join('')}\n${n.anulada ? '*VENTA ANULADA*\n' : ''}*Nota de venta ${n.numero ? 'N\u00b0 ' + String(n.numero).padStart(6, '0') : ''}*\nCliente: ${n.cliente}\n${n.detalle.map((x) => `${x.c} x ${x.n}: ${s(x.c * x.p)}`).join('\n')}\nTotal: ${s(n.total)} (${MET[n.metodo]})${n.paga ? `\nPag\u00f3 con: ${s(n.paga)}\nVuelto: ${s(n.vuelto)}` : ''}\n\u00a1Gracias por su compra!${D.conf.telefono ? '\nPedidos: ' + D.conf.telefono : ''}`;
+const waNota = (n) => wa(n.celular, textoNota(n));
 
 /* ---------- vistas del repartidor ---------- */
 const APPV = {
@@ -344,7 +364,7 @@ const APPV = {
     const c = D.cuenta;
     return (mias().length ? '<div class="er">Tienes registros por enviar. Espera a tener se\u00f1al antes de liquidar.</div>' : '') + `<div class="k paz" style="gap:4px"><span>Debes entregar en la planta</span><b style="font-size:40px;line-height:1.1">${s(c.esperado)}</b>${D.yo.rol === 'PLANTA' ? '' : `<span>${nu(c.llenos)} bidones llenos y ${nu(c.enVacios)} vac\u00edos</span>`}</div>`
       + K('', `<div>${kv('Ventas en efectivo', s(c.efectivo))}${kv('Deudas cobradas en efectivo', s(c.cobroEfectivo))}${kv('Gastos', s(-c.gastos))}${kv('Cobrado por Yape', s(c.yape + c.cobroYape))}${kv('Vendido fiado', s(c.fiado))}${c.comision ? kv('Tu comisi\u00f3n', s(c.comision)) : ''}</div>`)
-      + bt('Registrar un gasto', 'gasto', '', 's') + K('Tus ventas de hoy', tabla([['Cliente'], ['Bidones', 'n'], ['Total', 'n']], D.ventas.map((v) => [e(v.cliente) + '<div class="mut" style="font-weight:500">' + ho(v.fecha) + ', ' + (v.estado === 'OK' ? MET[v.metodo] : 'Anulada: ' + e(v.motivo || 'sin motivo')) + '</div>', v.recargas + v.envases, s(v.total)]), 'Todav\u00eda no vendes hoy.')) + '<p style="background:#fff;border-radius:12px;padding:12px 14px">Al terminar tu ruta, entrega el dinero y los bidones. El administrador registra la liquidaci\u00f3n y tu caja vuelve a cero.</p>' + bt('Cambiar mi contrase\u00f1a', 'miClave', '', 's') + botonInstalar();
+      + bt('Registrar un gasto', 'gasto', '', 's') + K('Tus ventas de hoy', tabla([['Cliente'], ['Total', 'n'], ['']], D.ventas.map((v) => [e(v.cliente) + '<div class="mut" style="font-weight:500">' + ho(v.fecha) + ', ' + (v.estado === 'OK' ? MET[v.metodo] : 'Anulada: ' + e(v.motivo || 'sin motivo')) + '</div>', s(v.total) + '<div class="mut">' + (v.recargas + v.envases) + ' bid.</div>', btNota(v)]), 'Todav\u00eda no vendes hoy.')) + '<p style="background:#fff;border-radius:12px;padding:12px 14px">Al terminar tu ruta, entrega el dinero y los bidones. El administrador registra la liquidaci\u00f3n y tu caja vuelve a cero.</p>' + bt('Cambiar mi contrase\u00f1a', 'miClave', '', 's') + botonInstalar();
   }
 };
 
@@ -388,25 +408,33 @@ const A = {
       try { const r = await api('venta', d, v.id); D = r.datos; ponerCopia(); v.nota = r.r; }
       catch (x) { if (!x.red) throw x; v.nota = ventaSinRed(v, d); }
       if (pago) { v.nota.paga = pago; v.nota.vuelto = (cent(pago) - cent(v.nota.total)) / 100; }
+      v.nota.cli = v.cli;
       v.nota.img = imagenNota(v.nota).catch(() => null); // lista antes de tocar Enviar
       v.env = false; pintar(); scrollTo(0, 0);
     } catch (x) { v.env = false; if (D) pintar(); avisar(x.message, 1); }
   },
   async imagen() {
-    const cel = celNota(), f = (await V.nota.img) || await imagenNota(V.nota);
+    const cel = celNota(), f = (await NOTA.img) || await imagenNota(NOTA);
+    if (APP) { if (!cel) { $('#notacel').focus(); throw new Error('Escribe el celular del cliente.'); } APP.enviarImagen(await enBase64(f), cel, textoNota(NOTA)); return; }
     if (ESCEL && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (x) { if (x.name !== 'AbortError') { bajar(f); avisar('La imagen se descarg\u00f3. Adj\u00fantala en WhatsApp.'); } } return; }
     let copiada = false; try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': f })]); copiada = true; } catch (x) { bajar(f); }
     window.open(cel ? 'https://wa.me/51' + cel : 'https://web.whatsapp.com/', '_blank', 'noopener');
     avisar(copiada ? 'Imagen copiada. En el chat presiona Ctrl + V y env\u00eda.' : 'La imagen se descarg\u00f3. Adj\u00fantala en el chat.');
   },
+  async imagenOtro() { const f = (await NOTA.img) || await imagenNota(NOTA); APP.enviarImagen(await enBase64(f), '', textoNota(NOTA)); },
   async textoWa() {
     if (!celNota() && ESCEL) { $('#notacel').focus(); throw new Error('Escribe el celular del cliente.'); }
-    const u = waNota(V.nota);
+    const u = waNota(NOTA);
+    if (APP) { location.href = u; return; }
     if (!ESCEL) { window.open(u, '_blank', 'noopener'); return; }
-    try { const f = await V.nota.img; if (f) await navigator.clipboard.write([new ClipboardItem({ 'image/png': f })]); } catch (x) { /* si no se puede copiar, igual va el texto */ }
+    try { const f = await NOTA.img; if (f) await navigator.clipboard.write([new ClipboardItem({ 'image/png': f })]); } catch (x) { /* si no se puede copiar, igual va el texto */ }
     const w = window.open(u, '_blank'); if (w) w.opener = null; else location.href = u;
   },
-  async bajarNota() { bajar(await imagenNota(V.nota)); },
+  async bajarNota() { bajar(await imagenNota(NOTA)); },
+  verNota(i) {
+    const v = D.ventas.find((x) => x.id === i) || VIEJAS[i]; if (!v) return;
+    const n = notaDe(v); ventana(vistaNota(n, true)); dlg.scrollTop = 0; n.img = imagenNota(n).catch(() => null);
+  },
   anular(i) {
     const v = D.ventas.find((x) => x.id === i);
     if (!(D.bd >= 2)) return avisar('Falta actualizar Codigo.gs en Apps Script para guardar el motivo.', 1);
@@ -424,7 +452,7 @@ const A = {
   async ficha(i) {
     const c = cl(i);
     ventana(`<h2>${e(c.nombre)}</h2><p class="mut">${e([c.sector, c.direccion, c.celular].filter(Boolean).join(', '))}</p><div class="dos"><div style="background:#fde8c4">Debe<strong style="font-size:24px">${s(c.deuda)}</strong></div><div style="background:#d8eafa">Tiene prestados<strong style="font-size:24px">${nu(c.bidones)}</strong></div></div><div class="bs">${c.deuda ? bt('Registrar pago', 'cobrar', i, 'c') : ''}${bt('Vender', 'venderA', i, 'c')}${bt('Editar datos', 'cliente', i, 's c')}${bt('Corregir saldos', 'ajusteCli', i, 's c')}${c.deuda && c.celular ? `<a class="b s c" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${e(wa(c.celular, `Hola, le saluda ${D.conf.negocio}. Le recordamos su saldo pendiente de ${s(c.deuda)}. \u00a1Gracias!`))}">Recordar por WhatsApp</a>` : ''}</div><div id="hist"><div class="vacio">Cargando historial\u2026</div></div>${bt('Cerrar', 'cerrar', '', 's')}`, 1);
-    try { const h = await api('historial', { id: i }), x = $('#hist', dlg); if (x) x.innerHTML = tabla([['Movimiento'], ['Fecha'], ['Bidones', 'n'], ['Pago'], ['Monto', 'n']], h.map((v) => [v.t, fe(v.f), v.q || '', v.e === 'OK' ? ch(MET[v.m], MCH[v.m]) : anul({ motivo: v.r }), s(v.s)]), 'Sin compras en los \u00faltimos 4 meses.'); } catch (x) { avisar(x.message, 1); }
+    try { const h = await api('historial', { id: i }); h.forEach((v) => { if (v.v) VIEJAS[v.v.id] = v.v; }); const x = $('#hist', dlg); if (x) x.innerHTML = tabla([['Movimiento'], ['Fecha'], ['Bidones', 'n'], ['Pago'], ['Monto', 'n'], ['']], h.map((v) => [v.t, fe(v.f), v.q || '', v.e === 'OK' ? ch(MET[v.m], MCH[v.m]) : anul({ motivo: v.r }), s(v.s), v.v ? btNota(v.v) : '']), 'Sin compras en los \u00faltimos 4 meses.'); } catch (x) { avisar(x.message, 1); }
   },
   cobrar(i) { const c = cl(i); simple('Pago de ' + c.nombre, [{ k: 'monto', l: 'Monto (S/)', t: 'dinero', v: c.deuda, req: 1 }, { k: 'metodo', l: '\u00bfC\u00f3mo pag\u00f3?', t: 'sel', op: [['EFECTIVO', 'Efectivo'], ['YAPE', 'Yape']] }], 'Registrar pago', 'cobro', { clienteId: i }, 'Pago registrado', `<p>Debe <b>${s(c.deuda)}</b></p>`); },
   ajusteCli(i) { const c = cl(i); simple('Corregir a ' + c.nombre, [{ k: 'bidones', l: 'Bidones tuyos que tiene', t: 'num', v: c.bidones }, { k: 'deuda', l: 'Deuda real (S/)', t: 'dinero', v: c.deuda }, visible(c)], 'Guardar', 'ajusteCliente', { id: i }); },
@@ -457,13 +485,13 @@ const A = {
   nuevaClave(i) { const u = us(i); formulario('Nueva contrase\u00f1a para ' + u.nombre, [{ k: 'clave', l: 'Contrase\u00f1a temporal', t: 'clave', req: 1 }], 'Guardar', async (d, id) => { await guardar('claveUsuario', { id: i, clave: d.clave }, id); entregarClaveLuego(u.nombre, u.usuario, d.clave, u.celular); }); },
   bloquear(i) { const u = us(i), b = u.activo === 'SI'; confirmar((b ? 'Bloquear a ' : 'Activar a ') + u.nombre, b ? 'Ya no podr\u00e1 entrar al sistema.' + (pendiente(u.cuenta) ? ' Todav\u00eda tiene dinero o bidones por liquidar: podr\u00e1s hacerlo desde Caja.' : '') : 'Podr\u00e1 entrar otra vez con su contrase\u00f1a.', b ? 'Bloquear' : 'Activar', 'estadoUsuario', { id: i }, 'Guardado'); },
   miClave() { formulario('Cambiar contrase\u00f1a', [{ k: 'actual', l: 'Contrase\u00f1a actual', req: 1 }, { k: 'nueva', l: 'Contrase\u00f1a nueva', req: 1, ay: '8 caracteres como m\u00ednimo.' }], 'Cambiar', async (d, id) => { const r = await api('cambiarClave', d, id); TOKEN = r.r.token; guarda.set(TOKEN); avisar('Contrase\u00f1a cambiada'); }); ['actual', 'nueva'].forEach((k) => { $('#f_' + k).type = 'password'; }); },
-  conf() { const c = D.conf; simple('Datos del negocio', [{ k: 'negocio', l: 'Nombre', v: c.negocio, req: 1 }, { k: 'ruc', l: 'RUC', v: c.ruc }, { k: 'direccion', l: 'Direcci\u00f3n', v: c.direccion }, { k: 'telefono', l: 'Tel\u00e9fono', v: c.telefono }, { k: 'metaDiaria', l: 'Meta de bidones por d\u00eda', t: 'num', v: c.metaDiaria }, { k: 'fiadoMax', l: 'L\u00edmite de fiado por cliente (S/)', t: 'dinero', v: c.fiadoMax, ay: 'Hasta cu\u00e1nto puede deber un cliente a tus repartidores. Pon 0 para que no f\u00eden.' }, { k: 'repClientes', l: '\u00bfLos repartidores pueden agregar clientes?', t: 'sel', v: c.repClientes, op: [['SI', 'S\u00ed'], ['NO', 'No']] }], 'Guardar', 'configurar', {}); },
+  conf() { const c = D.conf; formulario('Datos del negocio', [{ k: 'negocio', l: 'Nombre', v: c.negocio, req: 1 }, { k: 'ruc', l: 'RUC', v: c.ruc }, { k: 'registro', l: 'Registro sanitario', v: c.registro, ay: 'C\u00f3pialo tal como est\u00e1 en tu etiqueta.' }, { k: 'direccion', l: 'Direcci\u00f3n', v: c.direccion }, { k: 'telefono', l: 'Tel\u00e9fono', v: c.telefono }, { k: 'metaDiaria', l: 'Meta de bidones por d\u00eda', t: 'num', v: c.metaDiaria }, { k: 'fiadoMax', l: 'L\u00edmite de fiado por cliente (S/)', t: 'dinero', v: c.fiadoMax, ay: 'Hasta cu\u00e1nto puede deber un cliente a tus repartidores. Pon 0 para que no f\u00eden.' }, { k: 'repClientes', l: '\u00bfLos repartidores pueden agregar clientes?', t: 'sel', v: c.repClientes, op: [['SI', 'S\u00ed'], ['NO', 'No']] }], 'Guardar', async (d, id) => { if (d.registro.trim() && !(D.bd >= 4)) throw new Error('Para guardar el registro sanitario, primero publica el nuevo Codigo.gs en Apps Script.'); await guardar('configurar', d, id, 'Guardado'); }); },
   /* reportes */
-  imprimir() { print(); },
+  imprimir() { APP ? APP.imprimir() : print(); },
   excel() {
     const q = (v) => { v = String(v ?? ''); if (/^[=+\-@]/.test(v) && isNaN(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
     const l = [['Fecha', 'Hora', 'N\u00b0', 'Vendedor', 'Cliente', 'Sector', 'Bidones', 'Vac\u00edos', 'Pago', 'Total', 'Estado', 'Motivo de anulaci\u00f3n', 'Anul\u00f3'], ...REP.lista.map((v) => [iso(v.fecha), ho(v.fecha), v.numero, v.vendedor, v.cliente, v.sector, v.bidones, v.vacios, MET[v.metodo], v.total, v.estado === 'OK' ? 'Vigente' : 'Anulada', v.motivo, v.anulo])];
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeffsep=;\r\n' + l.map((f) => f.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })); a.download = `ventas_${REP.desde}_${REP.hasta}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    bajar(new File(['\ufeffsep=;\r\n' + l.map((f) => f.map(q).join(';')).join('\r\n')], `ventas_${REP.desde}_${REP.hasta}.csv`, { type: APP ? 'text/csv' : 'text/csv;charset=utf-8' }));
   }
 };
 function entregarClaveLuego(...a) { setTimeout(() => entregarClave(...a), 30); }
@@ -472,6 +500,9 @@ function cantidad(k, n) {
   if (k === 'vac') { V.vac = n; V.toc = true; } else { V.q[k] = n; if (!V.toc) V.vac = recV(); }
   pintar();
 }
+
+/* boton Atras del aplicativo Android */
+window.atras = () => { if (dlg.open) { dlg.close(); return true; } const c = D && (D.yo.rol === 'ADMIN' ? 'panel' : 'ruta'); if (c && VISTA !== c) { A.ir(c); return true; } return false; };
 
 /* ---------- eventos ---------- */
 document.addEventListener('click', async (ev) => {
